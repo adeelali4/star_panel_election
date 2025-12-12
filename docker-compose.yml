@@ -1,0 +1,70 @@
+services:
+  # MySQL Database
+  mysql:
+    image: mysql:latest
+    container_name: election-mysql
+    restart: unless-stopped
+    command: --port=3306
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpassword}
+      MYSQL_DATABASE: ${DB_NAME:-star_panel_election}
+      MYSQL_USER: ${DB_USER:-star_panel_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-starpassword}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - election-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD:-rootpassword}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Node.js Backend Application
+  backend:
+    build:
+      context: .
+      dockerfile: ./backend/Dockerfile
+    container_name: election-backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DB_HOST: mysql
+      DB_PORT: 3306                     # internal port, stays same
+      DB_USER: ${DB_USER:-star_panel_user}
+      DB_PASSWORD: ${DB_PASSWORD:-starpassword}
+      DB_NAME: ${DB_NAME:-star_panel_election}
+
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-aimpg-star-production}
+      JWT_EXPIRY: ${JWT_EXPIRY:-7d}
+    volumes:
+      - ./backend:/webapp
+      - ./backend/uploads:/app/uploads
+      - ./backend/logs:/app/logs
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - election-network
+  frontend:
+    build:
+      context: .
+      dockerfile: ./frontend/Dockerfile
+    container_name: election-frontend
+    ports:
+      - "3006:5173"
+    volumes:
+      - ./frontend:/webapp
+    restart: unless-stopped
+    networks:
+      - election-network
+    depends_on:
+      - backend
+
+volumes:
+  mysql_data:
+    driver: local
+
+networks:
+  election-network:
+    driver: bridge
