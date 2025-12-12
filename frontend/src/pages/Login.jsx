@@ -38,10 +38,10 @@ const Login = () => {
     }
   };
 
-  useEffect(async () => {
-    const uData = await authAPI.login("superadmin@master.com", "superadmin");
-    console.log(uData);
-  }, []);
+  // useEffect(async () => {
+  //   const uData = await authAPI.login("superadmin@master.com", "superadmin");
+  //   console.log(uData);
+  // }, []);
 
   const handleChange = (e) => {
     setCredentials({
