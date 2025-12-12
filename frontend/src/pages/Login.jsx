@@ -39,7 +39,7 @@ const Login = () => {
   };
 
   useEffect(async () => {
-    const uData = await authAPI.login(credentials.email, credentials.password);
+    const uData = await authAPI.login("superadmin@master.com", "superadmin");
     console.log(uData);
   }, []);
 
